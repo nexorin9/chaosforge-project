@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChaosForge - 医院业务数据可视化分析</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 头部 -->
+    <header class="app-header">
+      <div class="header-title">
+        <h1>🏥 ChaosForge</h1>
+        <span class="subtitle">医院业务数据可视化分析平台</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-api-docs" class="btn btn-secondary">API 文档</button>
+        <button id="btn-about" class="btn btn-secondary">关于</button>
+      </div>
+    </header>
+
+    <!-- 标签页导航 -->
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="data">数据加载</button>
+      <button class="tab-btn" data-tab="table">数据表</button>
+      <button class="tab-btn" data-tab="analysis">分析</button>
+      <button class="tab-btn" data-tab="charts">图表</button>
+      <button class="tab-btn" data-tab="report">报告</button>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+      <!-- 数据加载面板 -->
+      <section id="panel-data" class="panel active">
+        <div class="panel-header">
+          <h2>📂 数据加载</h2>
+        </div>
+        <div class="panel-body">
+          <div class="upload-zone" id="upload-zone">
+            <div class="upload-content">
+              <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <p>拖拽文件到此处或点击选择</p>
+              <p class="upload-hint">支持 JSON、CSV、Excel 文件</p>
+              <input type="file" id="file-input" accept=".json,.csv,.xlsx,.xls" hidden>
+              <button class="btn btn-primary" id="btn-select-file">选择文件</button>
+            </div>
+          </div>
+
+          <div class="data-source-form" id="data-source-form" style="display: none;">
+            <h3>数据源配置</h3>
+            <div class="form-group">
+              <label>文件名</label>
+              <input type="text" id="source-filename" readonly>
+            </div>
+            <div class="form-group">
+              <label>文件类型</label>
+              <select id="source-type">
+                <option value="json">JSON</option>
+                <option value="csv">CSV</option>
+                <option value="excel">Excel</option>
+              </select>
+            </div>
+            <div class="form-row" id="csv-options" style="display: none;">
+              <div class="form-group">
+                <label>分隔符</label>
+                <input type="text" id="csv-delimiter" value="," placeholder=",">
+              </div>
+              <div class="form-group">
+                <label>包含表头</label>
+                <input type="checkbox" id="csv-header" checked>
+              </div>
+            </div>
+            <div class="form-row" id="excel-options" style="display: none;">
+              <div class="form-group">
+                <label>工作表索引</label>
+                <input type="number" id="excel-sheet-index" value="0" min="0">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="btn-load-data">加载数据</button>
+              <button class="btn btn-secondary" id="btn-cancel-load">取消</button>
+            </div>
+          </div>
+
+          <div class="loading-indicator" id="loading-indicator" style="display: none;">
+            <div class="spinner"></div>
+            <p>正在加载数据...</p>
+          </div>
+
+          <div class="data-info" id="data-info" style="display: none;">
+            <h3>📊 数据概览</h3>
+            <div class="info-grid">
+              <div class="info-item">
+                <label>记录数</label>
+                <span id="info-record-count">-</span>
+              </div>
+              <div class="info-item">
+                <label>字段数</label>
+                <span id="info-field-count">-</span>
+              </div>
+              <div class="info-item">
+                <label>数据类型</label>
+                <span id="info-data-type">-</span>
+              </div>
+            </div>
+            <div class="field-list" id="field-list">
+              <h4>字段列表</h4>
+              <div class="field-tags" id="field-tags"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 数据表面板 -->
+      <section id="panel-table" class="panel">
+        <div class="panel-header">
+          <h2>📋 数据表</h2>
+          <div class="panel-actions">
+            <input type="text" id="table-search" class="search-input" placeholder="搜索...">
+            <select id="page-size-select" class="page-size-select">
+              <option value="10">10 条/页</option>
+              <option value="25" selected>25 条/页</option>
+              <option value="50">50 条/页</option>
+              <option value="100">100 条/页</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-container">
+            <table id="data-table">
+              <thead id="table-head"></thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination">
+            <button class="btn btn-secondary" id="btn-prev-page" disabled>上一页</button>
+            <span id="page-info">第 1 页，共 1 页</span>
+            <button class="btn btn-secondary" id="btn-next-page" disabled>下一页</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分析面板 -->
+      <section id="panel-analysis" class="panel">
+        <div class="panel-header">
+          <h2>🔍 数据分析</h2>
+        </div>
+        <div class="panel-body">
+          <div class="analysis-tabs">
+            <button class="tab-btn active" data-analysis="filter">筛选</button>
+            <button class="tab-btn" data-analysis="stats">统计</button>
+            <button class="tab-btn" data-analysis="group">分组</button>
+          </div>
+
+          <!-- 筛选分析 -->
+          <div id="analysis-filter" class="analysis-content active">
+            <h3>数据筛选</h3>
+            <div id="filter-rules">
+              <div class="filter-rule">
+                <select class="filter-field">
+                  <option value="">选择字段</option>
+                </select>
+                <select class="filter-operator">
+                  <option value="eq">等于</option>
+                  <option value="ne">不等于</option>
+                  <option value="gt">大于</option>
+                  <option value="gte">大于等于</option>
+                  <option value="lt">小于</option>
+                  <option value="lte">小于等于</option>
+                  <option value="contains">包含</option>
+                  <option value="in">在列表中</option>
+                </select>
+                <input type="text" class="filter-value" placeholder="值">
+                <button class="btn btn-icon" onclick="removeFilterRule(this)">✕</button>
+              </div>
+            </div>
+            <button class="btn btn-secondary" id="btn-add-filter">+ 添加条件</button>
+            <button class="btn btn-primary" id="btn-apply-filter">应用筛选</button>
+            <div class="filter-result" id="filter-result" style="display: none;">
+              <h4>筛选结果</h4>
+              <p>匹配 <span id="filter-count">0</span> 条记录</p>
+              <button class="btn btn-secondary" id="btn-view-filtered">查看数据</button>
+            </div>
+          </div>
+
+          <!-- 统计 -->
+          <div id="analysis-stats" class="analysis-content">
+            <h3>字段统计</h3>
+            <div class="form-group">
+              <label>选择字段</label>
+              <select id="stats-field" class="stats-field">
+                <option value="">选择字段</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="btn-compute-stats">计算统计</button>
+            <div class="stats-result" id="stats-result" style="display: none;">
+              <h4>统计结果</h4>
+              <div class="stats-grid" id="stats-grid"></div>
+            </div>
+          </div>
+
+          <!-- 分组 -->
+          <div id="analysis-group" class="analysis-content">
+            <h3>分组聚合</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>分组字段</label>
+                <select id="group-field" class="group-field">
+                  <option value="">选择字段</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>聚合字段</label>
+                <select id="agg-field" class="agg-field">
+                  <option value="">选择字段</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>聚合方式</label>
+                <select id="agg-function">
+                  <option value="count">计数</option>
+                  <option value="sum">求和</option>
+                  <option value="avg">平均值</option>
+                  <option value="min">最小值</option>
+                  <option value="max">最大值</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-primary" id="btn-compute-group">计算分组</button>
+            <div class="group-result" id="group-result" style="display: none;">
+              <h4>分组结果</h4>
+              <div class="table-container">
+                <table id="group-table">
+                  <thead><tr><th>分组</th><th>聚合值</th></tr></thead>
+                  <tbody id="group-table-body"></tbody>
+                </table>
+              </div>
+              <button class="btn btn-secondary" id="btn-visualize-group">可视化</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 图表面板 -->
+      <section id="panel-charts" class="panel">
+        <div class="panel-header">
+          <h2>📈 数据可视化</h2>
+          <div class="panel-actions">
+            <select id="chart-type-select" class="chart-type-select">
+              <option value="bar">柱状图</option>
+              <option value="line">折线图</option>
+              <option value="pie">饼图</option>
+              <option value="doughnut">环形图</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-container">
+            <canvas id="main-chart"></canvas>
+          </div>
+          <div class="chart-config" id="chart-config">
+            <h3>图表配置</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>X 轴字段</label>
+                <select id="chart-x-field">
+                  <option value="">选择字段</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Y 轴字段</label>
+                <select id="chart-y-field">
+                  <option value="">选择字段</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-primary" id="btn-update-chart">更新图表</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 报告面板 -->
+      <section id="panel-report" class="panel">
+        <div class="panel-header">
+          <h2>📝 报告生成</h2>
+        </div>
+        <div class="panel-body">
+          <div class="report-form">
+            <h3>生成报告</h3>
+            <div class="form-group">
+              <label>报告格式</label>
+              <select id="report-format">
+                <option value="text">文本</option>
+                <option value="json">JSON</option>
+                <option value="html">HTML</option>
+                <option value="markdown">Markdown</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>包含内容</label>
+              <div class="checkbox-group">
+                <label><input type="checkbox" id="report-include-data" checked> 数据摘要</label>
+                <label><input type="checkbox" id="report-include-stats"> 统计数据</label>
+                <label><input type="checkbox" id="report-include-chart"> 图表</label>
+              </div>
+            </div>
+            <button class="btn btn-primary" id="btn-generate-report">生成报告</button>
+          </div>
+          <div class="report-preview" id="report-preview" style="display: none;">
+            <h3>报告预览</h3>
+            <div class="report-content" id="report-content"></div>
+            <div class="report-actions">
+              <button class="btn btn-secondary" id="btn-download-report">下载报告</button>
+              <button class="btn btn-secondary" id="btn-copy-report">复制内容</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 状态栏 -->
+    <footer class="app-footer">
+      <div class="status-left">
+        <span id="status-text">就绪</span>
+      </div>
+      <div class="status-right">
+        <span id="api-status">API: 未连接</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 模态框 -->
+  <div class="modal" id="modal-container" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">标题</h3>
+        <button class="modal-close" id="modal-close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

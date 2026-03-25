@@ -1,0 +1,43 @@
+# Environment
+.env
+.venv
+venv/
+
+# Dependencies
+node_modules/
+
+# Build outputs
+target/
+dist/
+build/
+coverage/
+.next/
+
+# Data and logs
+/logs/
+/tmp/
+/temp/
+
+# Project data directory (but keep tests/data/ for test fixtures)
+/data/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Testing
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Round metadata (not project files)
+score.json
+
+# Misc
+*.log
+*.tmp
+*.temp
+.DS_Store
